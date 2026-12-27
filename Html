@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteCraft SA — Build Yourself or Generate Your Website (R750 Deploy)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/grapesjs/dist/css/grapes.min.css" />
+  <script src="https://unpkg.com/grapesjs"></script>
+  <script src="https://unpkg.com/grapesjs-blocks-basic"></script>
+
+  <style>
+    html, body { height: 100%; margin: 0; }
+    #gjs { height: 100%; width: 100%; }
+  </style>
+</head>
+<body class="bg-slate-950 text-white flex flex-col h-screen overflow-hidden">
+
+  <!-- Top Toolbar -->
+  <header class="h-16 px-3 md:px-5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-3">
+      <span class="font-extrabold text-lg text-emerald-400 tracking-tight">SiteCraft SA</span>
+      <span class="hidden xl:inline text-xs text-slate-400 border-l border-slate-700 pl-3">
+        Build yourself or generate instantly • Deploy live for R750
+      </span>
+    </div>
+
+    <div class="hidden sm:flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg p-1 text-xs">
+      <button type="button" onclick="setPreviewDevice('Desktop')" class="px-2.5 py-1 rounded hover:bg-slate-800">Desktop</button>
+      <button type="button" onclick="setPreviewDevice('Tablet')" class="px-2.5 py-1 rounded hover:bg-slate-800">Tablet</button>
+      <button type="button" onclick="setPreviewDevice('Mobile portrait')" class="px-2.5 py-1 rounded hover:bg-slate-800">Mobile</button>
+      <span class="text-slate-700 px-1">|</span>
+      <button type="button" onclick="editor.UndoManager.undo()" class="px-2 py-1 rounded hover:bg-slate-800" title="Undo">↺</button>
+      <button type="button" onclick="editor.UndoManager.redo()" class="px-2 py-1 rounded hover:bg-slate-800" title="Redo">↻</button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        onclick="openFullPreview()"
+        class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-lg text-xs md:text-sm transition"
+      >
+        Preview Site
+      </button>
+      <button
+        type="button"
+        onclick="openDeployModal()"
+        class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3.5 md:px-5 py-2 rounded-lg text-xs md:text-sm shadow transition"
+      >
+        Deploy Live — R750
+      </button>
+    </div>
+  </header>
+
+  <!-- Two-Choice Start Overlay -->
+  <div id="welcomeOverlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">SiteCraft SA Studio</span>
+        <h1 class="text-2xl md:text-3xl font-extrabold">How Do You Want to Build Your Website?</h1>
+        <p class="text-sm text-slate-400">Choose your mode below. You can switch between both sides anytime, and pay R750 only when ready to deploy live.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button type="button" onclick="chooseStartMode('manual')"
+          class="text-left bg-slate-950 hover:bg-slate-800/80 border border-slate-700 hover:border-sky-400 rounded-2xl p-6 transition group">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-2">Option 1</div>
+          <h2 class="text-xl font-extrabold text-white group-hover:text-sky-300">Build Yourself</h2>
+          <p class="text-sm text-slate-400 mt-2">
+            Pick a ready-made template, upload your photos &amp; videos, drag-and-drop sections, and edit every word and color manually.
+          </p>
+          <span class="inline-block mt-4 text-xs font-bold text-sky-400">Open Manual Builder →</span>
+        </button>
+
+        <button type="button" onclick="chooseStartMode('generate')"
+          class="text-left bg-slate-950 hover:bg-slate-800/80 border border-emerald-600/60 hover:border-emerald-400 rounded-2xl p-6 transition group">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">Option 2</div>
+          <h2 class="text-xl font-extrabold text-white group-hover:text-emerald-300">Generate Website</h2>
+          <p class="text-sm text-slate-400 mt-2">
+            Enter your business details, upload your photos &amp; videos, pick your features, and click Generate to create your full site instantly.
+          </p>
+          <span class="inline-block mt-4 text-xs font-bold text-emerald-400">Open Generator →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col md:flex-row min-h-0">
+
+    <!-- Left Sidebar -->
+    <aside class="w-full md:w-80 lg:w-96 max-h-[45vh] md:max-h-none bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 p-4 flex flex-col gap-3 shrink-0 overflow-y-auto">
+
+      <!-- Two Sides Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="tabManual" type="button" onclick="switchMode('manual')"
+          class="py-2 rounded-lg text-xs font-bold transition bg-slate-800 text-white">
+          Build Yourself
+        </button>
+        <button id="tabGenerate" type="button" onclick="switchMode('generate')"
+          class="py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+          Generate
+        </button>
+      </div>
+
+      <!-- Shared Photos & Videos Uploader -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-slate-300">Photos &amp; Videos</h2>
+          <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-lg transition">
+            + Upload Media
+            <input id="mediaInput" type="file" accept="image/*,video/*" multiple class="hidden" />
+          </label>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Add your logo, shop photos, or promo videos. Tap <strong>+</strong> to drop onto the page or use Generate.
+        </p>
+        <div id="uploadStatus" class="hidden text-[11px] text-emerald-400"></div>
+        <div id="mediaListContainer" class="space-y-2 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <!-- SIDE 1: BUILD YOURSELF -->
+      <div id="manualPanel" class="space-y-3">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <h3 class="font-bold text-sm text-sky-400">Starter Templates</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="loadStarterTemplate('business')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 rounded-lg font-semibold">Local Business</button>
+            <button type="button" onclick="loadStarterTemplate('salon')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 rounded-lg font-semibold">Salon / Barber</button>
+            <button type="button" onclick="loadStarterTemplate('restaurant')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 rounded-lg font-semibold">Food / Bakery</button>
+            <button type="button" onclick="loadStarterTemplate('portfolio')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 rounded-lg font-semibold">Portfolio</button>
+            <button type="button" onclick="loadStarterTemplate('blank')" class="col-span-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 rounded-lg font-semibold text-slate-300">Blank Canvas</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <h3 class="font-bold text-sm text-sky-400">1-Click Add Fixtures</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="addFixtureBlock('sa-pricing')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 px-2 rounded-lg">+ Pricing (R)</button>
+            <button type="button" onclick="addFixtureBlock('sa-whatsapp-banner')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 px-2 rounded-lg">+ WhatsApp CTA</button>
+            <button type="button" onclick="addFixtureBlock('sa-reviews')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 px-2 rounded-lg">+ Reviews</button>
+            <button type="button" onclick="addFixtureBlock('sa-hours')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 px-2 rounded-lg">+ Hours &amp; Map</button>
+            <button type="button" onclick="addFixtureBlock('sa-contact')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 px-2 rounded-lg">+ Contact Form</button>
+            <button type="button" onclick="addFixtureBlock('sa-faq')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 px-2 rounded-lg">+ FAQ Accordion</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDE 2: GENERATE -->
+      <form id="generatePanel" class="hidden flex-col gap-3">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <h3 class="font-bold text-sm text-emerald-400">1. Business Info &amp; Style</h3>
+
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" onclick="fillPreset('carwash')" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-full text-slate-300">Car Wash Example</button>
+            <button type="button" onclick="fillPreset('salon')" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-full text-slate-300">Salon Example</button>
+            <button type="button" onclick="fillPreset('plumber')" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-full text-slate-300">Plumber Example</button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Business Name</label>
+            <input id="genBizName" type="text" required placeholder="e.g. ShineKing Car Wash"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Headline / Short Description</label>
+            <input id="genTagline" type="text" required placeholder="e.g. Spotless washes, interior valets &amp; engine detailing in Soweto."
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Color Style</label>
+              <select id="styleTheme" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+                <option value="dark">Modern Dark</option>
+                <option value="blue">Clean Light Blue</option>
+                <option value="gold">Luxury Gold</option>
+                <option value="warm">Warm Terracotta</option>
+                <option value="indigo">Bold Indigo</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Business WhatsApp</label>
+              <input id="bizWhatsapp" type="tel" placeholder="0821234567"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Services &amp; Prices (one per line)</label>
+            <textarea id="genServices" rows="3" placeholder="Full Wash - R100&#10;Engine Wash - R150&#10;Full Valet - R350"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-emerald-500 resize-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Location &amp; Opening Hours</label>
+            <input id="genLocation" type="text" placeholder="e.g. 45 Main Rd, Soweto | Mon–Sun 07:00–18:00"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1.5">Include Fixtures:</label>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="whatsapp" checked class="accent-emerald-500" />
+                WhatsApp Button
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="pricing" checked class="accent-emerald-500" />
+                Pricing Cards
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="gallery" checked class="accent-emerald-500" />
+                Media Gallery
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="reviews" checked class="accent-emerald-500" />
+                Reviews
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="hours" checked class="accent-emerald-500" />
+                Hours &amp; Location
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="contact" class="accent-emerald-500" />
+                Contact Form
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="fixture" value="faq" class="accent-emerald-500" />
+                FAQ Section
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition"
+        >
+          Generate
+        </button>
+
+        <div id="buildStatus" class="text-xs text-slate-400 min-h-[20px]"></div>
+      </form>
+    </aside>
+
+    <!-- Right: Visual Canvas -->
+    <main class="flex-1 min-h-0">
+      <div id="gjs"></div>
+    </main>
+  </div>
+
+  <!-- Full-Screen Preview Modal -->
+  <div id="previewModal" class="hidden fixed inset-0 bg-slate-950 z-50 flex flex-col">
+    <div class="h-14 px-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded">
+          Preview Mode
+        </span>
+        <span class="hidden sm:inline text-xs text-slate-400">Test your videos, links, and layout before deploying.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="closeFullPreview()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
+          Back to Editor
+        </button>
+        <button onclick="closeFullPreview(); openDeployModal();" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">
+          Deploy Live — R750
+        </button>
+      </div>
+    </div>
+    <iframe id="previewFrame" class="flex-1 w-full bg-white border-0" sandbox="allow-popups allow-forms"></iframe>
+  </div>
+
+  <!-- Private R750 Deploy Request Modal -->
+  <div id="deployModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
+
+      <form id="deployForm" class="space-y-4">
+        <div>
+          <h2 class="text-xl font-extrabold">Deploy Your Website — R750</h2>
+          <p class="text-xs text-slate-600 mt-1">
+            Submit your website below. We will send your <strong>R750 payment details</strong> to your email / WhatsApp and publish your site live once paid.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Business / Site Name</label>
+          <input id="siteName" type="text" required placeholder="e.g. ShineKing Car Wash"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Your Email Address (for payment details &amp; link)</label>
+          <input id="custEmail" type="email" required placeholder="you@example.com"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Your Phone / WhatsApp Number</label>
+          <input id="custPhone" type="tel" required placeholder="082 123 4567"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Your Bank (Optional)</label>
+          <select id="custBank" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-600">
+            <option value="Capitec">Capitec Bank</option>
+            <option value="FNB">FNB</option>
+            <option value="Standard Bank">Standard Bank</option>
+            <option value="Absa">Absa</option>
+            <option value="Nedbank">Nedbank</option>
+            <option value="TymeBank">TymeBank</option>
+            <option value="Other">Other SA Bank</option>
+          </select>
+        </div>
+
+        <p id="formError" class="hidden text-xs text-red-600 font-medium"></p>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeDeployModal()"
+            class="flex-1 border border-slate-300 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50">
+            Back
+          </button>
+          <button id="deploySubmitBtn" type="submit"
+            class="flex-[2] bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-bold disabled:opacity-50">
+            Submit Deploy Request (R750)
+          </button>
+        </div>
+      </form>
+
+      <!-- Confirmation Screen -->
+      <div id="successView" class="hidden text-center space-y-4">
+        <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+          ✓
+        </div>
+        <h2 class="text-xl font-extrabold">Deploy Request Received!</h2>
+        <p class="text-sm text-slate-600">
+          Order Reference: <span id="txRef" class="font-mono font-semibold text-slate-900"></span><br />
+          Check your email (<strong id="doneEmail"></strong>) or WhatsApp shortly for your <strong>R750 payment details</strong>. Once paid, your live website link will be sent to you!
+        </p>
+        <button onclick="closeDeployModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm">
+          Return to Editor
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const WEB3FORMS_ACCESS_KEY = "6daa7c29-40e0-4f20-9153-f70277b253fc";
+
+    const editor = grapesjs.init({
+      container: "#gjs",
+      height: "100%",
+      storageManager: false,
+      plugins: ["gjs-blocks-basic"],
+      pluginsOpts: { "gjs-blocks-basic": { flexGrid: true } }
+    });
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    const FIXTURE_HTML = {
+      "sa-pricing": `<section style="padding:50px 20px; text-align:center; font-family:sans-serif;">
+        <h2 style="font-size:28px; margin-bottom:24px;">Our Services &amp; Prices</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:center; max-width:960px; margin:0 auto;">
+          <div style="flex:1 1 240px; border:1px solid #cbd5e1; border-radius:12px; padding:24px;">
+            <h3>Standard</h3><p style="font-size:28px; font-weight:bold; color:#059669;">R250</p><p>Essential service package</p>
+          </div>
+          <div style="flex:1 1 240px; border:2px solid #059669; border-radius:12px; padding:24px;">
+            <h3>Popular</h3><p style="font-size:28px; font-weight:bold; color:#059669;">R550</p><p>Full service &amp; priority support</p>
+          </div>
+          <div style="flex:1 1 240px; border:1px solid #cbd5e1; border-radius:12px; padding:24px;">
+            <h3>Premium</h3><p style="font-size:28px; font-weight:bold; color:#059669;">R950</p><p>Complete VIP package</p>
+          </div>
+        </div>
+      </section>`,
+      "sa-whatsapp-banner": `<section style="padding:45px 20px; background:#065f46; color:white; text-align:center; font-family:sans-serif;">
+        <h2 style="font-size:28px; margin-bottom:10px;">Ready to Book or Order?</h2>
+        <p style="margin-bottom:20px;">Message us directly on WhatsApp for a quick response.</p>
+        <a href="https://wa.me/27820000000" style="display:inline-block; background:#10b981; color:#022c22; font-weight:bold; padding:14px 28px; border-radius:99px; text-decoration:none;">Chat on WhatsApp</a>
+      </section>`,
+      "sa-reviews": `<section style="padding:50px 20px; background:#f8fafc; font-family:sans-serif; text-align:center; color:#0f172a;">
+        <h2 style="font-size:28px; margin-bottom:24px;">What Customers Say</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:18px; justify-content:center; max-width:960px; margin:0 auto;">
+          <div style="flex:1 1 260px; background:white; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+            <p>"Fast service and great quality! Highly recommended."</p><strong>— Thabo M.</strong>
+          </div>
+          <div style="flex:1 1 260px; background:white; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+            <p>"Very professional team and honest prices."</p><strong>— Lerato K.</strong>
+          </div>
+        </div>
+      </section>`,
+      "sa-hours": `<section style="padding:50px 20px; font-family:sans-serif; text-align:center; max-width:860px; margin:0 auto;">
+        <h2 style="font-size:28px; margin-bottom:16px;">Hours &amp; Location</h2>
+        <p style="color:#475569; margin-bottom:8px;"><strong>Address:</strong> 123 Main Road, Johannesburg</p>
+        <p style="color:#475569;"><strong>Hours:</strong> Mon–Fri 08:00–17:30 | Sat 08:00–14:00 | Sun Closed</p>
+      </section>`,
+      "sa-contact": `<section style="padding:50px 20px; background:#f8fafc; font-family:sans-serif; color:#0f172a;">
+        <div style="max-width:520px; margin:0 auto; background:white; padding:28px; border-radius:14px; border:1px solid #e2e8f0;">
+          <h2 style="font-size:24px; margin-top:0; text-align:center;">Request a Quote</h2>
+          <form>
+            <input type="text" placeholder="Your Name" style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;" />
+            <input type="tel" placeholder="Your Phone / WhatsApp" style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;" />
+            <textarea rows="3" placeholder="How can we help?" style="width:100%; padding:10px; margin-bottom:14px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;"></textarea>
+            <button type="submit" style="width:100%; padding:12px; background:#059669; color:white; font-weight:bold; border:none; border-radius:8px; cursor:pointer;">Send Message</button>
+          </form>
+        </div>
+      </section>`,
+      "sa-faq": `<section style="padding:50px 20px; max-width:760px; margin:0 auto; font-family:sans-serif;">
+        <h2 style="font-size:28px; text-align:center; margin-bottom:20px;">Frequently Asked Questions</h2>
+        <details style="border:1px solid #cbd5e1; border-radius:8px; padding:14px; margin-bottom:10px;">
+          <summary style="font-weight:bold; cursor:pointer;">What are your opening hours?</summary>
+          <p style="margin-top:8px; color:#475569;">We are open Monday to Saturday from 08:00 to 17:30.</p>
+        </details>
+        <details style="border:1px solid #cbd5e1; border-radius:8px; padding:14px;">
+          <summary style="font-weight:bold; cursor:pointer;">How do I book or pay?</summary>
+          <p style="margin-top:8px; color:#475569;">Click the WhatsApp button to confirm availability and receive payment details.</p>
+        </details>
+      </section>`
+    };
+
+    Object.entries(FIXTURE_HTML).forEach(([id, html]) => {
+      editor.BlockManager.add(id, {
+        label: id.replace("sa-", "").toUpperCase(),
+        category: "Business Fixtures",
+        content: html
+      });
+    });
+
+    function addFixtureBlock(id) {
+      if (FIXTURE_HTML[id]) editor.addComponents(FIXTURE_HTML[id]);
+    }
+
+    const STARTER_TEMPLATES = {
+      business: {
+        html: `<section class="hero"><h1>Trusted Local Services</h1><p>Fast, reliable, and affordable service for homes and businesses.</p><a class="btn" href="https://wa.me/27820000000">Chat on WhatsApp</a></section>` + FIXTURE_HTML["sa-pricing"] + FIXTURE_HTML["sa-hours"],
+        css: `body{font-family:sans-serif;margin:0;color:#0f172a;} .hero{background:#0f172a;color:#fff;text-align:center;padding:85px 20px;} .hero h1{font-size:40px;margin:0 0 12px;} .hero p{color:#cbd5e1;margin:0 auto 24px;max-width:560px;} .btn{display:inline-block;background:#10b981;color:#022c22;font-weight:bold;padding:14px 28px;border-radius:8px;text-decoration:none;}`
+      },
+      salon: {
+        html: `<section class="hero"><h1>Glow Hair &amp; Beauty Studio</h1><p>Braids, weaves, nails, and grooming. Book your chair today.</p><a class="btn" href="https://wa.me/27820000000">Book on WhatsApp</a></section>` + FIXTURE_HTML["sa-pricing"] + FIXTURE_HTML["sa-reviews"],
+        css: `body{font-family:Georgia,serif;margin:0;color:#1c1917;} .hero{background:#1c1917;color:#fafaf9;text-align:center;padding:90px 20px;} .hero h1{font-size:42px;margin:0 0 12px;} .btn{display:inline-block;margin-top:18px;background:#f59e0b;color:#1c1917;font-weight:bold;padding:14px 28px;border-radius:99px;text-decoration:none;}`
+      },
+      restaurant: {
+        html: `<section class="hero"><h1>Fresh Daily Meals &amp; Platters</h1><p>Hot food, generous portions, and fast local delivery.</p><a class="btn" href="https://wa.me/27820000000">Order on WhatsApp</a></section>` + FIXTURE_HTML["sa-hours"],
+        css: `body{font-family:sans-serif;margin:0;color:#1e293b;} .hero{background:#7c2d12;color:#fff;text-align:center;padding:90px 20px;} .hero h1{font-size:40px;margin:0 0 12px;} .btn{display:inline-block;margin-top:18px;background:#fbbf24;color:#451a03;font-weight:bold;padding:14px 28px;border-radius:8px;text-decoration:none;}`
+      },
+      portfolio: {
+        html: `<section class="hero"><h1>Hi, I'm a Creative Designer</h1><p>Logos, websites, flyers, and social media branding that help businesses grow.</p><a class="btn" href="https://wa.me/27820000000">Hire Me</a></section>` + FIXTURE_HTML["sa-contact"],
+        css: `body{font-family:system-ui,sans-serif;margin:0;} .hero{background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;text-align:center;padding:100px 20px;} .hero h1{font-size:42px;margin:0 0 14px;} .btn{display:inline-block;margin-top:20px;background:#fff;color:#1e1b4b;font-weight:bold;padding:14px 30px;border-radius:8px;text-decoration:none;}`
+      },
+      blank: {
+        html: `<section style="padding:80px 20px; text-align:center; font-family:sans-serif;"><h1>Start Building Here</h1><p>Add fixtures from the left or drag blocks from the right.</p></section>`,
+        css: `body{font-family:sans-serif;margin:0;}`
+      }
+    };
+
+    function loadStarterTemplate(name) {
+      const tpl = STARTER_TEMPLATES[name] || STARTER_TEMPLATES.business;
+      editor.setComponents(tpl.html);
+      editor.setStyle(tpl.css);
+    }
+    loadStarterTemplate("business");
+
+    function switchMode(mode) {
+      const manualPanel = document.getElementById("manualPanel");
+      const generatePanel = document.getElementById("generatePanel");
+      const tabManual = document.getElementById("tabManual");
+      const tabGenerate = document.getElementById("tabGenerate");
+
+      if (mode === "manual") {
+        manualPanel.classList.remove("hidden");
+        generatePanel.classList.add("hidden");
+        generatePanel.classList.remove("flex");
+        tabManual.className = "py-2 rounded-lg text-xs font-bold transition bg-sky-600 text-white";
+        tabGenerate.className = "py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white";
+      } else {
+        manualPanel.classList.add("hidden");
+        generatePanel.classList.remove("hidden");
+        generatePanel.classList.add("flex");
+        tabGenerate.className = "py-2 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950";
+        tabManual.className = "py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white";
+      }
+    }
+
+    function chooseStartMode(mode) {
+      document.getElementById("welcomeOverlay").classList.add("hidden");
+      switchMode(mode);
+    }
+
+    function setPreviewDevice(device) {
+      editor.setDevice(device);
+    }
+
+    function buildFullSiteHtml(title) {
+      return (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>" +
+        "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+        "<title>" + esc(title || "Website") + "</title>" +
+        "<style>" + editor.getCss() + "</style></head><body style='margin:0;'>" +
+        editor.getHtml() + "</body></html>"
+      );
+    }
+
+    function openFullPreview() {
+      document.getElementById("previewFrame").srcdoc = buildFullSiteHtml("Preview");
+      document.getElementById("previewModal").classList.remove("hidden");
+    }
+
+    function closeFullPreview() {
+      document.getElementById("previewModal").classList.add("hidden");
+      document.getElementById("previewFrame").srcdoc = "";
+    }
+
+    let uploadedMedia = [];
+    let mediaCounter = 1;
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 720;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.65));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("mediaInput").addEventListener("change", async function (e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      const statusEl = document.getElementById("uploadStatus");
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = "Adding media...";
+
+      for (const file of files) {
+        const isVideo = file.type.startsWith("video/");
+        const type = isVideo ? "video" : "image";
+        const cleanLabel = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
+        const id = mediaCounter++;
+
+        try {
+          const url = isVideo ? URL.createObjectURL(file) : await compressImageToDataUrl(file);
+          uploadedMedia.push({ id, type, label: cleanLabel, url });
+        } catch {
+          alert("Could not load " + file.name);
+        }
+      }
+
+      e.target.value = "";
+      statusEl.classList.add("hidden");
+      renderMediaList();
+    });
+
+    function renderMediaList() {
+      const container = document.getElementById("mediaListContainer");
+      container.innerHTML = "";
+
+      uploadedMedia.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg p-1.5";
+
+        const thumb = document.createElement(item.type === "video" ? "video" : "img");
+        thumb.src = item.url;
+        thumb.className = "w-10 h-10 object-cover rounded shrink-0 bg-black";
+        if (item.type === "video") thumb.muted = true;
+
+        const info = document.createElement("div");
+        info.className = "flex-1 min-w-0";
+
+        const labelInput = document.createElement("input");
+        labelInput.type = "text";
+        labelInput.value = item.label;
+        labelInput.className = "w-full bg-transparent text-xs text-white border-b border-slate-700 focus:border-emerald-500 outline-none pb-0.5";
+        labelInput.addEventListener("input", (ev) => {
+          uploadedMedia[idx].label = ev.target.value;
+        });
+
+        const tag = document.createElement("div");
+        tag.className = "text-[10px] text-slate-400 mt-0.5";
+        tag.textContent = item.type === "video" ? "Video Ready" : "Photo Ready";
+
+        info.appendChild(labelInput);
+        info.appendChild(tag);
+
+        const insertBtn = document.createElement("button");
+        insertBtn.type = "button";
+        insertBtn.textContent = "+";
+        insertBtn.title = "Insert onto page";
+        insertBtn.className = "text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2 py-1 rounded";
+        insertBtn.onclick = () => insertMediaDirectly(item);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "×";
+        removeBtn.className = "text-sm text-slate-400 hover:text-red-400 px-1.5";
+        removeBtn.onclick = () => {
+          uploadedMedia.splice(idx, 1);
+          renderMediaList();
+        };
+
+        row.appendChild(thumb);
+        row.appendChild(info);
+        row.appendChild(insertBtn);
+        row.appendChild(removeBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function insertMediaDirectly(item) {
+      if (item.type === "video") {
+        editor.addComponents(`<video src="${item.url}" autoplay muted loop playsinline controls style="width:100%; max-width:720px; border-radius:12px; display:block; margin:20px auto;"></video>`);
+      } else {
+        editor.addComponents(`<img src="${item.url}" alt="${esc(item.label)}" style="max-width:100%; height:auto; border-radius:12px; display:block; margin:20px auto;" />`);
+      }
+    }
+
+    function fillPreset(type) {
+      if (type === "carwash") {
+        document.getElementById("genBizName").value = "ShineKing Car Wash";
+        document.getElementById("genTagline").value = "Spotless washes, engine detailing & interior valets in Soweto.";
+        document.getElementById("genServices").value = "Full Wash - R100\nEngine Wash - R150\nFull Valet - R350";
+        document.getElementById("genLocation").value = "45 Vilakazi St, Soweto | Mon–Sun 07:00–18:00";
+        document.getElementById("bizWhatsapp").value = "0821234567";
+      } else if (type === "salon") {
+        document.getElementById("genBizName").value = "Glow Hair & Beauty Studio";
+        document.getElementById("genTagline").value = "Braids, weaves, gel nails & luxury beauty care.";
+        document.getElementById("genServices").value = "Knotless Braids - R450\nGel Nails - R250\nWig Install - R500";
+        document.getElementById("genLocation").value = "Rivonia Rd, Sandton | Tue–Sun 08:30–18:00";
+        document.getElementById("bizWhatsapp").value = "0821234567";
+      } else {
+        document.getElementById("genBizName").value = "FlowFix Plumbing 24/7";
+        document.getElementById("genTagline").value = "Fast emergency plumbers for blocked drains, leaks & geysers.";
+        document.getElementById("genServices").value = "Drain Unblocking - R450\nLeak Detection - R550\nGeyser Repair - R850";
+        document.getElementById("genLocation").value = "Cape Town & Surrounds | Open 24 Hours";
+        document.getElementById("bizWhatsapp").value = "0821234567";
+      }
+    }
+
+    function formatZaWhatsapp(num) {
+      const digits = String(num || "").replace(/[^0-9]/g, "");
+      if (digits.startsWith("0") && digits.length === 10) return "27" + digits.slice(1);
+      return digits || "27820000000";
+    }
+
+    const THEMES = {
+      dark: { bg: "#ffffff", text: "#0f172a", heroBg: "#0f172a", heroText: "#ffffff", accent: "#10b981", btnText: "#022c22", cardBg: "#f8fafc" },
+      blue: { bg: "#ffffff", text: "#0f172a", heroBg: "#1e3a8a", heroText: "#ffffff", accent: "#38bdf8", btnText: "#082f49", cardBg: "#eff6ff" },
+      gold: { bg: "#fafaf9", text: "#1c1917", heroBg: "#1c1917", heroText: "#fafaf9", accent: "#f59e0b", btnText: "#1c1917", cardBg: "#ffffff" },
+      warm: { bg: "#fffbeb", text: "#292524", heroBg: "#7c2d12", heroText: "#ffffff", accent: "#fbbf24", btnText: "#451a03", cardBg: "#ffffff" },
+      indigo: { bg: "#ffffff", text: "#1e1b4b", heroBg: "linear-gradient(135deg,#4f46e5,#06b6d4)", heroText: "#ffffff", accent: "#ffffff", btnText: "#1e1b4b", cardBg: "#f5f3ff" }
+    };
+
+    document.getElementById("generatePanel").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const bizName = document.getElementById("genBizName").value.trim();
+      const tagline = document.getElementById("genTagline").value.trim();
+      const servicesRaw = document.getElementById("genServices").value.trim();
+      const locationText = document.getElementById("genLocation").value.trim() || "South Africa | Mon–Sat 08:00–17:30";
+      const wa = formatZaWhatsapp(document.getElementById("bizWhatsapp").value);
+      const themeKey = document.getElementById("styleTheme").value;
+      const t = THEMES[themeKey] || THEMES.dark;
+      const fixtures = new Set(Array.from(document.querySelectorAll('input[name="fixture"]:checked')).map((el) => el.value));
+
+      const waLink = `https://wa.me/${wa}?text=${encodeURIComponent("Hi " + bizName + ", I saw your website and would like to enquire.")}`;
+
+      let heroMediaHtml = "";
+      if (uploadedMedia.length > 0) {
+        const first = uploadedMedia[0];
+        heroMediaHtml = first.type === "video"
+          ? `<div style="margin-top:28px;"><video src="${first.url}" autoplay muted loop playsinline controls style="width:100%; max-width:680px; border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,0.35);"></video></div>`
+          : `<div style="margin-top:28px;"><img src="${first.url}" alt="${esc(first.label)}" style="width:100%; max-width:680px; max-height:400px; object-fit:cover; border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,0.35);" /></div>`;
+      }
+
+      let pricingSection = "";
+      if (fixtures.has("pricing")) {
+        const lines = servicesRaw ? servicesRaw.split("\n").map((l) => l.trim()).filter(Boolean) : ["Standard Service - R250", "Popular Package - R550", "VIP Full Service - R950"];
+        const cards = lines.map((line) => {
+          const parts = line.split(/\s*[-–|:]\s*/);
+          const title = esc(parts[0] || line);
+          const price = parts[1] ? `<div style="font-size:26px; font-weight:800; color:${t.accent === '#ffffff' ? '#4f46e5' : t.accent}; margin:10px 0;">${esc(parts[1])}</div>` : "";
+          return `<div style="flex:1 1 240px; background:${t.cardBg}; border:1px solid #e2e8f0; border-radius:14px; padding:24px; text-align:center;">
+            <h3 style="margin:0; font-size:19px;">${title}</h3>${price}
+            <a href="${waLink}" style="display:inline-block; margin-top:10px; font-size:13px; font-weight:bold; color:${t.text}; text-decoration:underline;">Book This →</a>
+          </div>`;
+        }).join("");
+        pricingSection = `<section id="services" style="padding:60px 20px; max-width:1040px; margin:0 auto;">
+          <h2 style="text-align:center; font-size:30px; margin:0 0 28px;">Our Services &amp; Prices</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:center;">${cards}</div>
+        </section>`;
+      }
+
+      let gallerySection = "";
+      if (fixtures.has("gallery") && uploadedMedia.length > 0) {
+        const itemsHtml = uploadedMedia.map((m) => {
+          const mediaTag = m.type === "video"
+            ? `<video src="${m.url}" autoplay muted loop playsinline controls style="width:100%; height:240px; object-fit:cover; border-radius:12px;"></video>`
+            : `<img src="${m.url}" alt="${esc(m.label)}" style="width:100%; height:240px; object-fit:cover; border-radius:12px;" />`;
+          return `<div style="flex:1 1 260px; max-width:340px;">${mediaTag}<p style="font-size:13px; margin:8px 0 0; opacity:0.8; text-align:center;">${esc(m.label)}</p></div>`;
+        }).join("");
+        gallerySection = `<section id="gallery" style="padding:50px 20px; background:${t.cardBg};">
+          <div style="max-width:1060px; margin:0 auto;">
+            <h2 style="text-align:center; font-size:30px; margin:0 0 28px;">Our Work &amp; Showcase</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:center;">${itemsHtml}</div>
+          </div>
+        </section>`;
+      }
+
+      const reviewsSection = fixtures.has("reviews") ? FIXTURE_HTML["sa-reviews"] : "";
+
+      const hoursSection = fixtures.has("hours")
+        ? `<section id="hours" style="padding:50px 20px; text-align:center; max-width:860px; margin:0 auto;">
+            <h2 style="font-size:28px; margin:0 0 12px;">Location &amp; Opening Hours</h2>
+            <p style="font-size:16px; opacity:0.85;">${esc(locationText)}</p>
+          </section>`
+        : "";
+
+      const contactSection = fixtures.has("contact") ? FIXTURE_HTML["sa-contact"] : "";
+      const faqSection = fixtures.has("faq") ? FIXTURE_HTML["sa-faq"] : "";
+
+      const floatingWa = fixtures.has("whatsapp")
+        ? `<a href="${waLink}" style="position:fixed; bottom:20px; right:20px; background:#10b981; color:#022c22; font-weight:bold; padding:14px 20px; border-radius:99px; text-decoration:none; box-shadow:0 8px 20px rgba(0,0,0,0.25); z-index:999;">WhatsApp Us</a>`
+        : "";
+
+      const html = `
+        <nav style="background:${t.heroBg}; color:${t.heroText}; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <strong style="font-size:19px;">${esc(bizName)}</strong>
+          <div style="display:flex; gap:16px; font-size:14px; align-items:center;">
+            <a href="#services" style="color:${t.heroText}; text-decoration:none;">Services</a>
+            <a href="#hours" style="color:${t.heroText}; text-decoration:none;">Hours</a>
+            <a href="${waLink}" style="background:${t.accent}; color:${t.btnText}; padding:8px 16px; border-radius:8px; font-weight:bold; text-decoration:none;">WhatsApp</a>
+          </div>
+        </nav>
+        <section style="background:${t.heroBg}; color:${t.heroText}; text-align:center; padding:75px 20px;">
+          <div style="max-width:820px; margin:0 auto;">
+            <h1 style="font-size:40px; margin:0 0 14px; line-height:1.15;">${esc(bizName)}</h1>
+            <p style="font-size:18px; opacity:0.9; max-width:600px; margin:0 auto 26px;">${esc(tagline)}</p>
+            <a href="${waLink}" style="display:inline-block; background:${t.accent}; color:${t.btnText}; font-weight:bold; padding:14px 30px; border-radius:10px; text-decoration:none;">Book / Order on WhatsApp</a>
+            ${heroMediaHtml}
+          </div>
+        </section>
+        ${pricingSection}
+        ${gallerySection}
+        ${reviewsSection}
+        ${hoursSection}
+        ${contactSection}
+        ${faqSection}
+        <footer style="background:#0f172a; color:#94a3b8; text-align:center; padding:24px 20px; font-size:13px;">
+          © ${new Date().getFullYear()} ${esc(bizName)} • All Rights Reserved
+        </footer>
+        ${floatingWa}
+      `;
+
+      const css = `body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: ${t.bg}; color: ${t.text}; line-height: 1.5; }`;
+
+      editor.setComponents(html);
+      editor.setStyle(css);
+
+      const status = document.getElementById("buildStatus");
+      status.textContent = "Website generated! Preview it or click Build Yourself to edit any part.";
+      status.className = "text-xs text-emerald-400";
+    });
+
+    function openDeployModal() {
+      document.getElementById("deployForm").classList.remove("hidden");
+      document.getElementById("successView").classList.add("hidden");
+      document.getElementById("formError").classList.add("hidden");
+      document.getElementById("deployModal").classList.remove("hidden");
+    }
+
+    function closeDeployModal() {
+      document.getElementById("deployModal").classList.add("hidden");
+    }
+
+    document.getElementById("deployForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const errEl = document.getElementById("formError");
+      const btn = document.getElementById("deploySubmitBtn");
+      errEl.classList.add("hidden");
+
+      const siteName = document.getElementById("siteName").value.trim();
+      const email = document.getElementById("custEmail").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const bank = document.getElementById("custBank").value;
+      const ref = "SC-" + Math.floor(1000 + Math.random() * 9000);
+
+      btn.disabled = true;
+      btn.textContent = "Submitting Request...";
+
+      try {
+        const fullHtml = buildFullSiteHtml(siteName);
+        const emailHtml = fullHtml.length <= 45000
+          ? fullHtml
+          : fullHtml.replace(/data:image\/[^"']+/g, "[Uploaded Photo — ask customer on email/WhatsApp]");
+
+        const message =
+          `NEW R750 WEBSITE DEPLOY REQUEST!\n` +
+          `====================================\n` +
+          `Order Reference: ${ref}\n` +
+          `Amount Due: R750.00\n\n` +
+          `Business / Site Name: ${siteName}\n` +
+          `Customer Phone / WhatsApp: ${phone}\n` +
+          `Customer Bank: ${bank}\n` +
+          `Customer Email: ${email}\n\n` +
+          `--- CUSTOMER WEBSITE HTML ---\n${emailHtml}`;
+
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject: `New R750 Deploy Request: ${siteName} (${ref})`,
+            from_name: "SiteCraft SA Orders",
+            replyto: email,
+            message: message
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error("Could not submit right now. Please try again.");
+        }
+
+        document.getElementById("txRef").textContent = ref;
+        document.getElementById("doneEmail").textContent = email;
+        document.getElementById("deployForm").classList.add("hidden");
+        document.getElementById("successView").classList.remove("hidden");
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Deploy Request (R750)";
+      }
+    });
+  </script>
+</body>
+</html>
